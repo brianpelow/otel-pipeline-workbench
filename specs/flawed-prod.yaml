@@ -1,0 +1,20 @@
+workbench:
+  env: prod
+receivers:
+  otlp:
+    protocols:
+      grpc:
+exporters:
+  otlp/backend:
+    endpoint: backend:4317
+    tls:
+      insecure: true
+  debug:
+processors:
+  batch:
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/backend]

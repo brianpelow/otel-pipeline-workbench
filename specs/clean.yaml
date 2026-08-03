@@ -1,0 +1,27 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+      http:
+processors:
+  memory_limiter:
+    limit_mib: 512
+  tail_sampling:
+    latency_threshold_ms: 1000
+    probabilistic_percent: 10
+  batch:
+exporters:
+  otlp/backend:
+    endpoint: backend.example.com:4317
+    tls:
+      insecure: false
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, tail_sampling, batch]
+      exporters: [otlp/backend]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/backend]
