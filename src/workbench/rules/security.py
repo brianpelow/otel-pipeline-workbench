@@ -9,7 +9,7 @@ from workbench.rules.base import Finding, Severity
 def _exporter_is_network(comp_type: str) -> bool:
     """Exporters that send over the network and thus need TLS. debug/logging
     exporters write locally and are exempt."""
-    return comp_type in ("otlp", "otlphttp", "loadbalancing", "kafka")
+    return comp_type in ("otlp", "otlp_grpc", "otlphttp", "otlp_http", "loadbalancing", "kafka")
 
 
 def rule_insecure_tls(config: CollectorConfig) -> list[Finding]:

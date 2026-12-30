@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from workbench.fixtures import sample_batch
 from workbench.linter import lint
 from workbench.parser import parse_config
-from workbench.report import render_lint_text, render_sim_text
+from workbench.report import render_sim_text
 from workbench.simulator import simulate
 
 SPECS = Path(__file__).parent

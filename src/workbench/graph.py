@@ -54,6 +54,8 @@ def undefined_references(config: CollectorConfig) -> list[Reference]:
             (ComponentKind.EXPORTER, p.exporters),
         ):
             defined = config.defined_ids(kind)
+            if kind is not ComponentKind.PROCESSOR:
+                defined |= config.defined_ids(ComponentKind.CONNECTOR)
             for r in refs:
                 if r.raw not in defined:
                     out.append(Reference(raw=r.raw, kind=kind, pipeline=p.label, defined=False))

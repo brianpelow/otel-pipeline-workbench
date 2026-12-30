@@ -1,7 +1,7 @@
 """Parse real OpenTelemetry Collector YAML into the config model.
 
 This reads the actual Collector config structure -- receivers, processors,
-exporters, extensions, and service.pipelines -- and produces a CollectorConfig.
+exporters, connectors, extensions, and service.pipelines -- and produces a CollectorConfig.
 It is deliberately tolerant of the parts it does not model: unknown component
 settings are preserved verbatim in a component's settings dict rather than
 rejected, so a real-world config with components we do not deeply understand
@@ -51,7 +51,12 @@ def _pipeline_refs(entry: dict, key: str) -> list[ComponentId]:
 
 def _parse_pipelines(service: dict) -> list[Pipeline]:
     pipelines: list[Pipeline] = []
-    for raw_name, entry in (service.get("pipelines", {}) or {}).items():
+    section = service.get("pipelines") or {}
+    if not isinstance(section, dict):
+        raise ConfigParseError("`service.pipelines` must be a mapping")
+    for raw_name, entry in section.items():
+        if entry is not None and not isinstance(entry, dict):
+            raise ConfigParseError(f"pipeline '{raw_name}' must be a mapping")
         # raw_name is like "traces", "traces/2", "metrics"
         if "/" in raw_name:
             sig_str, name = raw_name.split("/", 1)
@@ -94,6 +99,7 @@ def parse_config(text: str) -> CollectorConfig:
         processors=_components(data.get("processors"), ComponentKind.PROCESSOR),
         exporters=_components(data.get("exporters"), ComponentKind.EXPORTER),
         extensions=_components(data.get("extensions"), ComponentKind.EXTENSION),
+        connectors=_components(data.get("connectors"), ComponentKind.CONNECTOR),
         service_extensions=[ComponentId.parse(e) for e in (service.get("extensions", []) or [])],
         pipelines=_parse_pipelines(service),
         tags=(data.get("workbench") or {}) if isinstance(data.get("workbench"), dict) else {},
