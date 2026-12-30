@@ -6,8 +6,20 @@ processors:
   memory_limiter:
     limit_mib: 512
   tail_sampling:
-    latency_threshold_ms: 1000
-    probabilistic_percent: 10
+    decision_wait: 10s
+    policies:
+      - name: errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: slow
+        type: latency
+        latency:
+          threshold_ms: 1000
+      - name: sample-the-rest
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
   batch:
 exporters:
   otlp/backend:

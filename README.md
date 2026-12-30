@@ -27,7 +27,7 @@ The linter builds the pipeline graph and runs rule packs, producing a graded rep
 |------|--------|
 | Correctness | undefined component references, pipelines missing a receiver/exporter, orphaned components, no pipelines |
 | Security | TLS disabled on network exporters (critical in prod), missing TLS block in prod |
-| Safety and cost | missing/misordered memory_limiter, missing batch, batch before memory_limiter |
+| Safety and cost | missing/misordered memory_limiter, no batching (processor or exporter queue), batch before memory_limiter |
 | Currency | deprecated/removed components, profiles pipeline (alpha) in prod |
 
 Grading follows the portfolio's security-floor principle: a single critical finding forces an F, because a config that will not start or transmits in the clear is not a B no matter how clean the rest is.
@@ -44,7 +44,15 @@ This answers the question every platform team has before changing a sampling pol
 
 ### Honest about coverage
 
-The simulator models the common processors deeply (`filter`, `tail_sampling`, `attributes`, `transform`, `batch`, `memory_limiter`). A processor it does not model is passed through and **flagged as un-simulated** rather than silently pretended-upon -- the same "name your blind spot" discipline the rest of the portfolio follows.
+| Processor | What is simulated |
+|-----------|-------------------|
+| `tail_sampling` | `policies` of type `status_code` (ERROR), `latency`, `probabilistic` and `always_sample` |
+| `attributes` | `actions` of type insert, update, upsert and delete with literal values |
+| `batch`, `memory_limiter` | Passed through; neither drops data in a run without memory pressure |
+| `filter` | Only the workbench shorthand `drop_names`. OTTL conditions are not evaluated |
+| `transform` | Not simulated. OTTL statements are not evaluated |
+
+Anything else, including a policy or action type not listed here, is passed through and **flagged as not simulated**. The tool does not guess at an effect it cannot compute.
 
 ## Prove it yourself
 

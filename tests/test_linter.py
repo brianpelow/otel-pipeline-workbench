@@ -152,3 +152,37 @@ service:
 def test_grade_is_deterministic():
     cfg = parse_config("service:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      exporters: [ghost]\n")
     assert lint(cfg).to_dict() == lint(cfg).to_dict()
+
+
+CONNECTED = """
+receivers:
+  otlp:
+processors:
+  memory_limiter:
+connectors:
+  spanmetrics:
+exporters:
+  otlp/b:
+    tls: {insecure: false}
+    sending_queue: {batch: {}}
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [spanmetrics, otlp/b]
+    metrics:
+      receivers: [spanmetrics]
+      processors: [memory_limiter]
+      exporters: [otlp/b]
+"""
+
+
+def test_connectors_are_not_undefined_references():
+    ids = {f.rule_id for f in lint(parse_config(CONNECTED)).findings}
+    assert "COR001" not in ids
+
+
+def test_exporter_side_batching_satisfies_the_batch_rule():
+    ids = {f.rule_id for f in lint(parse_config(CONNECTED)).findings}
+    assert "SAF003" not in ids

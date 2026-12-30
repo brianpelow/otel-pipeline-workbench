@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from workbench.graph import processor_order
-from workbench.model import CollectorConfig
+from workbench.model import CollectorConfig, Pipeline
 from workbench.rules.base import Finding, Severity
 
 
@@ -41,18 +41,29 @@ def rule_memory_limiter_not_first(config: CollectorConfig) -> list[Finding]:
     return out
 
 
+def _exporters_batch(config: CollectorConfig, pipeline: Pipeline) -> bool:
+    """True when every network exporter in the pipeline batches in its sending queue."""
+    settings = [config.exporters[e.raw].settings for e in pipeline.exporters
+                if e.raw in config.exporters and e.type not in ("debug", "logging", "file")]
+    queues = [s.get("sending_queue") for s in settings]
+    return bool(queues) and all(isinstance(q, dict) and "batch" in q for q in queues)
+
+
 def rule_missing_batch(config: CollectorConfig) -> list[Finding]:
-    """Without batch, the Collector makes many small exports -- inefficient and costly."""
+    """Without batching, the Collector makes many small exports. Either the batch
+    processor or batching in the exporter's sending queue satisfies this."""
     out = []
     for p in config.pipelines:
-        if "batch" not in processor_order(p):
+        if "batch" not in processor_order(p) and not _exporters_batch(config, p):
             out.append(Finding(
                 rule_id="SAF003", severity=Severity.MEDIUM,
-                title="Pipeline has no batch processor",
-                detail=f"Pipeline '{p.label}' has no batch processor, causing many small "
+                title="Pipeline does not batch",
+                detail=f"Pipeline '{p.label}' has no batch processor and its exporters do not "
+                       f"set sending_queue.batch, causing many small "
                        f"exports that increase load and egress cost.",
                 location=p.label,
-                remediation="Add a batch processor, typically near the end of the pipeline.",
+                remediation="Set sending_queue.batch on the exporter, or add a batch processor "
+                            "near the end of the pipeline.",
             ))
     return out
 

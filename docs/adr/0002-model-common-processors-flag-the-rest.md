@@ -8,7 +8,7 @@ The Collector has a large and growing set of processors. Modeling all of them fa
 
 ## Decision
 
-The simulator models the common, high-impact processors deeply -- filter, tail_sampling, attributes, transform, batch, memory_limiter. Any processor it does not model is passed through unchanged and explicitly flagged as un-simulated in the output, both per-pipeline and in the effect list.
+The simulator models the common, high-impact cases: tail_sampling policies (status_code, latency, probabilistic, always_sample), attributes actions with literal values, batch and memory_limiter. Any processor, policy or action it does not model is passed through unchanged and explicitly flagged as un-simulated in the output, both per-pipeline and in the effect list.
 
 ## Consequences
 

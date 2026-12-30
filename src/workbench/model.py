@@ -35,6 +35,7 @@ class ComponentKind(str, Enum):
     PROCESSOR = "processor"
     EXPORTER = "exporter"
     EXTENSION = "extension"
+    CONNECTOR = "connector"
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,8 @@ class CollectorConfig:
     processors: dict[str, Component] = field(default_factory=dict)
     exporters: dict[str, Component] = field(default_factory=dict)
     extensions: dict[str, Component] = field(default_factory=dict)
+    # A connector is an exporter in one pipeline and a receiver in another.
+    connectors: dict[str, Component] = field(default_factory=dict)
     service_extensions: list[ComponentId] = field(default_factory=list)
     pipelines: list[Pipeline] = field(default_factory=list)
     # Free-form tags a user can set to mark environment, e.g. {"env": "prod"}.
@@ -110,6 +113,7 @@ class CollectorConfig:
             ComponentKind.PROCESSOR: self.processors,
             ComponentKind.EXPORTER: self.exporters,
             ComponentKind.EXTENSION: self.extensions,
+            ComponentKind.CONNECTOR: self.connectors,
         }[kind]
         return set(table.keys())
 
